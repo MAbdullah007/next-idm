@@ -75,7 +75,7 @@
   let activeVideo = null;
   let dismissedUntil = 0;
 
-  // 2. IDM-style Floating Progress Box (Bottom-Right of Page)
+  // 2. Modern IDM-Style Floating Download Dialog (Bottom-Right)
   const progHost = document.createElement('div');
   progHost.id = 'next-idm-progress-host';
   progHost.style.cssText = 'position:fixed;bottom:18px;right:18px;z-index:2147483647;display:none;pointer-events:auto;';
@@ -84,65 +84,194 @@
   progShadow.innerHTML = `
     <style>
       .box {
-        width: 340px; background: #0f172a; color: #f1f5f9;
-        border: 1px solid #334155; border-radius: 14px; padding: 13px 15px;
+        width: 410px; background: #0f172a; color: #f1f5f9;
+        border: 1px solid #334155; border-radius: 12px; overflow: hidden;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
       }
-      .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-      .brand { font-size: 12px; font-weight: 700; color: #a5b4fc; display: flex; align-items: center; gap: 6px; }
-      .badge { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
-      .badge.completed { background: rgba(16, 185, 129, 0.2); color: #10b981; }
-      .badge.error { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
-      .badge.paused { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
-      .x { background: none; border: none; color: #94a3b8; font-size: 17px; cursor: pointer; line-height: 1; }
-      .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
-      .track { height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-bottom: 7px; }
-      .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6366f1, #06b6d4); transition: width 0.25s; }
-      .fill.completed { background: #10b981; }
-      .meta { font-size: 11.5px; color: #94a3b8; display: flex; justify-content: space-between; margin-bottom: 10px; }
-      .err { font-size: 11px; color: #ef4444; margin-bottom: 8px; word-break: break-word; }
-      .actions { display: flex; gap: 6px; justify-content: flex-end; }
+      .box.minimized { width: 250px; }
+      .titlebar {
+        display: flex; align-items: center; justify-content: space-between;
+        background: #1e293b; padding: 8px 12px; font-size: 12px; font-weight: 600;
+        border-bottom: 1px solid #334155;
+      }
+      .title-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 310px; }
+      .win-btns { display: flex; gap: 6px; align-items: center; }
+      .win-btn {
+        background: none; border: none; color: #94a3b8; font-size: 15px; cursor: pointer;
+        padding: 0 4px; line-height: 1;
+      }
+      .win-btn:hover { color: #f8fafc; }
+      .tabs {
+        display: flex; gap: 2px; background: #0b1120; padding: 6px 10px 0; border-bottom: 1px solid #1e293b;
+      }
+      .tab {
+        background: transparent; border: none; color: #94a3b8; font-size: 11.5px; font-weight: 600;
+        padding: 6px 10px; border-radius: 6px 6px 0 0; cursor: pointer;
+      }
+      .tab.active { background: #0f172a; color: #a5b4fc; border: 1px solid #1e293b; border-bottom-color: #0f172a; }
+      .body { padding: 12px 14px; }
+      .stats-grid {
+        display: grid; grid-template-columns: 115px 1fr; row-gap: 4px; column-gap: 8px;
+        font-size: 12px; margin-bottom: 10px;
+      }
+      .lbl { color: #94a3b8; }
+      .val { color: #f1f5f9; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .val.status-txt { color: #38bdf8; }
+      .val.status-txt.completed { color: #10b981; }
+      .val.status-txt.error { color: #ef4444; }
+      .track { height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+      .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #6366f1, #10b981); transition: width 0.25s; }
+      .controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .btn-group { display: flex; gap: 6px; }
       .btn {
-        border: none; border-radius: 7px; padding: 6px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-        background: #1e293b; color: #f1f5f9;
+        border: 1px solid #334155; border-radius: 7px; padding: 6px 11px; font-size: 11.5px;
+        font-weight: 600; cursor: pointer; background: #1e293b; color: #f1f5f9;
       }
-      .btn.primary { background: #6366f1; color: #fff; }
+      .btn.primary { background: #6366f1; border-color: #6366f1; color: #fff; }
       .btn:hover { opacity: 0.9; }
+      .details-box {
+        margin-top: 10px; padding-top: 10px; border-top: 1px solid #1e293b;
+      }
+      .chunk-bar { display: flex; gap: 2px; height: 6px; margin-bottom: 8px; }
+      .chunk-seg { flex: 1; background: #1e293b; border-radius: 2px; overflow: hidden; }
+      .chunk-fill { height: 100%; background: #38bdf8; }
+      .conn-list { max-height: 95px; overflow-y: auto; font-size: 11px; color: #94a3b8; }
+      .conn-row { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #141c2f; }
+      .err { font-size: 11.5px; color: #ef4444; margin-bottom: 8px; word-break: break-word; }
+      .mini-bar { display: none; padding: 8px 12px; font-size: 12px; align-items: center; justify-content: space-between; gap: 8px; }
+      .box.minimized .full-view { display: none; }
+      .box.minimized .mini-bar { display: flex; }
+      .hidden { display: none !important; }
     </style>
-    <div class="box">
-      <div class="top">
-        <div class="brand">⚡ Next-IDM <span class="badge" id="p-status">starting</span></div>
-        <button class="x" id="p-close" title="Close">×</button>
+    <div class="box" id="p-box">
+      <div class="titlebar">
+        <div class="title-text" id="p-title">⚡ Next-IDM — Starting...</div>
+        <div class="win-btns">
+          <button class="win-btn" id="p-min" title="Minimize">—</button>
+          <button class="win-btn" id="p-close" title="Close">×</button>
+        </div>
       </div>
-      <div class="name" id="p-name">Preparing download...</div>
-      <div class="track"><div class="fill" id="p-fill"></div></div>
-      <div class="meta">
-        <span id="p-size">0% • 0 B</span>
-        <span id="p-speed">0 B/s</span>
+
+      <!-- Minimized compact view -->
+      <div class="mini-bar" id="p-mini">
+        <span id="p-mini-txt">0% • 0 B/s</span>
+        <button class="btn primary" id="p-restore" style="padding:3px 8px;font-size:11px;">Expand</button>
       </div>
-      <div class="err" id="p-err" style="display:none;"></div>
-      <div class="actions" id="p-actions"></div>
+
+      <div class="full-view">
+        <div class="tabs">
+          <button class="tab active" id="tab-status">Download status</button>
+          <button class="tab" id="tab-speed">Speed Limiter</button>
+        </div>
+
+        <div class="body" id="pane-status">
+          <div class="stats-grid">
+            <div class="lbl">Status</div><div class="val status-txt" id="p-status">Starting...</div>
+            <div class="lbl">File size</div><div class="val" id="p-fsize">Unknown</div>
+            <div class="lbl">Downloaded</div><div class="val" id="p-dl">0 B (0%)</div>
+            <div class="lbl">Transfer rate</div><div class="val" id="p-rate">0 B/s</div>
+            <div class="lbl">Time left</div><div class="val" id="p-eta">--</div>
+            <div class="lbl">Resume capability</div><div class="val" id="p-resume">Yes</div>
+          </div>
+
+          <div class="track"><div class="fill" id="p-fill"></div></div>
+          <div class="err hidden" id="p-err"></div>
+
+          <div class="controls">
+            <button class="btn" id="p-details-btn">>> Show details</button>
+            <div class="btn-group" id="p-actions"></div>
+          </div>
+
+          <div class="details-box hidden" id="p-details-box">
+            <div class="chunk-bar" id="p-chunks"></div>
+            <div class="conn-list" id="p-conns"></div>
+          </div>
+        </div>
+
+        <div class="body hidden" id="pane-speed">
+          <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">Limit download speed for this file (KB/s, 0 = Unlimited):</div>
+          <div style="display:flex;gap:8px;">
+            <input type="number" id="p-speed-input" min="0" step="100" value="0" style="flex:1;background:#0b1120;border:1px solid #334155;color:#f1f5f9;border-radius:7px;padding:6px 10px;font-size:12.5px;" />
+            <button class="btn primary" id="p-speed-save">Apply</button>
+          </div>
+        </div>
+      </div>
     </div>
   `;
 
+  const pBox = progShadow.getElementById('p-box');
+  const pTitle = progShadow.getElementById('p-title');
+  const pMin = progShadow.getElementById('p-min');
+  const pRestore = progShadow.getElementById('p-restore');
+  const pMiniTxt = progShadow.getElementById('p-mini-txt');
+  const pClose = progShadow.getElementById('p-close');
   const pStatus = progShadow.getElementById('p-status');
-  const pName = progShadow.getElementById('p-name');
+  const pFsize = progShadow.getElementById('p-fsize');
+  const pDl = progShadow.getElementById('p-dl');
+  const pRate = progShadow.getElementById('p-rate');
+  const pEta = progShadow.getElementById('p-eta');
   const pFill = progShadow.getElementById('p-fill');
-  const pSize = progShadow.getElementById('p-size');
-  const pSpeed = progShadow.getElementById('p-speed');
   const pErr = progShadow.getElementById('p-err');
   const pActions = progShadow.getElementById('p-actions');
-  const pClose = progShadow.getElementById('p-close');
+  const pDetailsBtn = progShadow.getElementById('p-details-btn');
+  const pDetailsBox = progShadow.getElementById('p-details-box');
+  const pChunks = progShadow.getElementById('p-chunks');
+  const pConns = progShadow.getElementById('p-conns');
+
+  const tabStatus = progShadow.getElementById('tab-status');
+  const tabSpeed = progShadow.getElementById('tab-speed');
+  const paneStatus = progShadow.getElementById('pane-status');
+  const paneSpeed = progShadow.getElementById('pane-speed');
+  const pSpeedInput = progShadow.getElementById('p-speed-input');
+  const pSpeedSave = progShadow.getElementById('p-speed-save');
 
   let trackedTaskId = null;
   let pollTimer = null;
+  let showDetails = false;
+
+  tabStatus.onclick = () => {
+    tabStatus.classList.add('active');
+    tabSpeed.classList.remove('active');
+    paneStatus.classList.remove('hidden');
+    paneSpeed.classList.add('hidden');
+  };
+  tabSpeed.onclick = () => {
+    tabSpeed.classList.add('active');
+    tabStatus.classList.remove('active');
+    paneSpeed.classList.remove('hidden');
+    paneStatus.classList.add('hidden');
+  };
+  pMin.onclick = () => pBox.classList.toggle('minimized');
+  pRestore.onclick = () => pBox.classList.remove('minimized');
+  pDetailsBtn.onclick = () => {
+    showDetails = !showDetails;
+    pDetailsBox.classList.toggle('hidden', !showDetails);
+    pDetailsBtn.textContent = showDetails ? '<< Hide details' : '>> Show details';
+  };
+  pSpeedSave.onclick = () => {
+    if (!trackedTaskId) return;
+    chrome.runtime.sendMessage({
+      type: 'TASK_ACTION',
+      id: trackedTaskId,
+      action: 'speed',
+      speedLimitKBps: parseInt(pSpeedInput.value, 10) || 0
+    });
+    tabStatus.click();
+  };
 
   function formatBytes(bytes) {
     if (!bytes || bytes <= 0) return '0 B';
     const u = ['B', 'KB', 'MB', 'GB'];
     const i = Math.min(u.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-    return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${u[i]}`;
+    return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${u[i]}`;
+  }
+
+  function formatEta(sec) {
+    if (!sec || sec <= 0) return '--';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m > 0 ? `${m}m ${s}s` : `${s} sec`;
   }
 
   function renderProgressBox(task) {
@@ -150,24 +279,47 @@
     if (!document.body.contains(progHost)) document.body.appendChild(progHost);
     progHost.style.display = 'block';
 
-    pName.textContent = task.filename || 'Download';
-    pStatus.textContent = task.status;
-    pStatus.className = `badge ${task.status}`;
-    pFill.style.width = `${task.percent || 0}%`;
-    pFill.className = `fill ${task.status}`;
+    const pct = task.percent || 0;
+    pTitle.textContent = `${pct}% ${task.filename || 'Download'}`;
+    pMiniTxt.textContent = `${pct}% • ${formatBytes(task.speedBps)}/s`;
+    pStatus.textContent =
+      task.status === 'downloading'
+        ? task.stage || 'Receiving data...'
+        : task.status === 'completed'
+        ? 'Download complete'
+        : task.stage || task.status;
+    pStatus.className = `val status-txt ${task.status}`;
 
-    const sizeTxt = task.totalSize
-      ? `${task.percent || 0}% • ${formatBytes(task.downloaded)} / ${formatBytes(task.totalSize)}`
-      : `${task.percent || 0}% • ${task.stage || 'Starting...'}`;
-    pSize.textContent = sizeTxt;
-    pSpeed.textContent =
-      task.status === 'downloading' ? `${formatBytes(task.speedBps)}/s` : task.stage || '';
+    pFsize.textContent = task.totalSize ? formatBytes(task.totalSize) : 'Calculating...';
+    pDl.textContent = `${formatBytes(task.downloaded)} (${pct}%)`;
+    pRate.textContent = task.status === 'downloading' ? `${formatBytes(task.speedBps)}/sec` : '0 B/sec';
+    pEta.textContent = task.status === 'downloading' ? formatEta(task.eta) : '--';
+    pFill.style.width = `${pct}%`;
 
     if (task.error) {
       pErr.textContent = task.error;
-      pErr.style.display = 'block';
+      pErr.classList.remove('hidden');
     } else {
-      pErr.style.display = 'none';
+      pErr.classList.add('hidden');
+    }
+
+    if (Array.isArray(task.chunks) && task.chunks.length > 0) {
+      pChunks.innerHTML = task.chunks
+        .map((c) => {
+          const len = Math.max(1, c.end - c.start + 1);
+          const cpct = Math.min(100, Math.round(((c.current - c.start) / len) * 100));
+          return `<div class="chunk-seg"><div class="chunk-fill" style="width:${cpct}%"></div></div>`;
+        })
+        .join('');
+      pConns.innerHTML = task.chunks
+        .map(
+          (c, i) =>
+            `<div class="conn-row"><span>#${i + 1} ${formatBytes(c.current - c.start)}</span><span>${c.done ? 'Completed' : 'Receiving data...'}</span></div>`
+        )
+        .join('');
+    } else {
+      pChunks.innerHTML = `<div class="chunk-seg"><div class="chunk-fill" style="width:${pct}%"></div></div>`;
+      pConns.innerHTML = `<div class="conn-row"><span>Media Stream</span><span>${pStatus.textContent}</span></div>`;
     }
 
     pActions.innerHTML = '';
@@ -175,9 +327,17 @@
       const pauseBtn = document.createElement('button');
       pauseBtn.className = 'btn';
       pauseBtn.textContent = 'Pause';
-      pauseBtn.onclick = () =>
-        chrome.runtime.sendMessage({ type: 'TASK_ACTION', id: task.id, action: 'pause' });
+      pauseBtn.onclick = () => chrome.runtime.sendMessage({ type: 'TASK_ACTION', id: task.id, action: 'pause' });
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.className = 'btn';
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.onclick = () => {
+        chrome.runtime.sendMessage({ type: 'TASK_ACTION', id: task.id, action: 'cancel' });
+        pClose.click();
+      };
       pActions.appendChild(pauseBtn);
+      pActions.appendChild(cancelBtn);
     } else if (task.status === 'paused' || task.status === 'error') {
       const resBtn = document.createElement('button');
       resBtn.className = 'btn primary';
@@ -188,17 +348,15 @@
       };
       pActions.appendChild(resBtn);
     } else if (task.status === 'completed') {
+      const folderBtn = document.createElement('button');
+      folderBtn.className = 'btn';
+      folderBtn.textContent = 'Open Folder';
+      folderBtn.onclick = () => chrome.runtime.sendMessage({ type: 'TASK_ACTION', id: task.id, action: 'open', reveal: true });
+
       const openBtn = document.createElement('button');
       openBtn.className = 'btn primary';
       openBtn.textContent = 'Open File';
-      openBtn.onclick = () =>
-        chrome.runtime.sendMessage({ type: 'TASK_ACTION', id: task.id, action: 'open' });
-
-      const folderBtn = document.createElement('button');
-      folderBtn.className = 'btn';
-      folderBtn.textContent = 'Folder';
-      folderBtn.onclick = () =>
-        chrome.runtime.sendMessage({ type: 'TASK_ACTION', id: task.id, action: 'open', reveal: true });
+      openBtn.onclick = () => chrome.runtime.sendMessage({ type: 'TASK_ACTION', id: task.id, action: 'open' });
 
       pActions.appendChild(folderBtn);
       pActions.appendChild(openBtn);
@@ -207,6 +365,7 @@
 
   function startTracking(taskId, initialTask = null) {
     trackedTaskId = taskId;
+    pBox.classList.remove('minimized');
     if (initialTask) renderProgressBox(initialTask);
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(() => {
@@ -219,7 +378,7 @@
           pollTimer = null;
         }
       });
-    }, 600);
+    }, 550);
   }
 
   pClose.addEventListener('click', () => {

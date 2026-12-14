@@ -164,6 +164,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch(() => sendResponse({ ok: false }));
     return true;
   } else if (msg.type === 'TASK_ACTION') {
+    if (msg.action === 'cancel') {
+      fetch(`${API_BASE}/api/tasks/${msg.id}?deleteFile=true`, { method: 'DELETE' })
+        .then((r) => r.json())
+        .then((res) => sendResponse({ ok: true, res }))
+        .catch(() => sendResponse({ ok: false }));
+      return true;
+    }
+    if (msg.action === 'speed') {
+      fetch(`${API_BASE}/api/tasks/${msg.id}/speed`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ speedLimitKBps: msg.speedLimitKBps || 0 })
+      })
+        .then((r) => r.json())
+        .then((res) => sendResponse({ ok: true, res }))
+        .catch(() => sendResponse({ ok: false }));
+      return true;
+    }
     const url =
       msg.action === 'pause'
         ? `${API_BASE}/api/tasks/${msg.id}/pause`
