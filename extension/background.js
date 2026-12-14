@@ -40,10 +40,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const targetUrl = info.linkUrl || info.srcUrl || info.pageUrl || tab?.url;
   if (!targetUrl) return;
   try {
-    await sendToNextIdm({
+    const data = await sendToNextIdm({
       url: targetUrl,
       headers: tab?.url ? { Referer: tab.url } : {}
     });
+    if (tab?.id && data?.task) {
+      chrome.tabs.sendMessage(tab.id, { type: 'SHOW_PROGRESS', task: data.task }).catch(() => {});
+    }
   } catch {
     // Server offline
   }
@@ -60,7 +63,6 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
       const { online, settings } = await getServerStatusAndSettings();
       if (!online) return suggest();
 
-      // Smart site rules: ignore domains & minimum file size
       const minBytes = (settings.minInterceptMB ?? 2) * 1024 * 1024;
       if (item.fileSize > 0 && item.fileSize < minBytes) return suggest();
 
@@ -70,7 +72,7 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
         return suggest();
       }
 
-      await sendToNextIdm({
+      const data = await sendToNextIdm({
         url: item.finalUrl,
         type: 'direct',
         filename: item.filename ? item.filename.split(/[/\\]/).pop() : undefined,
@@ -80,6 +82,13 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
       chrome.downloads.cancel(item.id, () => {
         chrome.downloads.erase({ id: item.id });
       });
+
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (activeTab?.id && data?.task) {
+        chrome.tabs
+          .sendMessage(activeTab.id, { type: 'SHOW_PROGRESS', task: data.task })
+          .catch(() => {});
+      }
     } catch {
       suggest();
     }
@@ -144,6 +153,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     sendToNextIdm(msg.payload)
       .then((res) => sendResponse({ ok: true, res }))
       .catch((err) => sendResponse({ ok: false, error: err.message }));
+    return true;
+  } else if (msg.type === 'GET_TASK_STATUS') {
+    fetch(`${API_BASE}/api/tasks`)
+      .then((r) => r.json())
+      .then((data) => {
+        const task = (data.tasks || []).find((t) => t.id === msg.id);
+        sendResponse({ ok: true, task });
+      })
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  } else if (msg.type === 'TASK_ACTION') {
+    const url =
+      msg.action === 'pause'
+        ? `${API_BASE}/api/tasks/${msg.id}/pause`
+        : msg.action === 'resume'
+        ? `${API_BASE}/api/tasks/${msg.id}/resume`
+        : `${API_BASE}/api/tasks/${msg.id}/open`;
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reveal: Boolean(msg.reveal) })
+    })
+      .then((r) => r.json())
+      .then((res) => sendResponse({ ok: true, res }))
+      .catch(() => sendResponse({ ok: false }));
     return true;
   }
 });
