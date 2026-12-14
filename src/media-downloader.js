@@ -273,8 +273,12 @@ class MediaDownload {
       '--no-warnings',
       '--no-playlist',
       '--continue',
+      '--http-chunk-size',
+      '10M',
       '--concurrent-fragments',
-      '8'
+      '16',
+      '--buffer-size',
+      '16K'
     ];
 
     const effectiveSpeed = this.task.speedLimitKBps || this.speedLimitKBps;

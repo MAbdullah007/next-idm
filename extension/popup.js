@@ -42,12 +42,18 @@ function renderQualityButtons(tabUrl, presets) {
     btn.textContent = p.label;
     btn.addEventListener('click', () => {
       if (!tabUrl) return;
+      const cleanTitle = ($('page-title').textContent || 'video')
+        .replace(/\s*-\s*YouTube$/i, '')
+        .replace(/[<>:"/\\|?*]/g, '_')
+        .trim()
+        .slice(0, 120);
       chrome.runtime.sendMessage(
         {
           type: 'SEND_URL',
           payload: {
             url: tabUrl,
             type: 'media',
+            filename: `${cleanTitle}.${p.mergeExt}`,
             format: p.format,
             mergeExt: p.mergeExt,
             audioOnly: Boolean(p.audioOnly),

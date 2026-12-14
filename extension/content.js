@@ -401,6 +401,11 @@
       e.stopPropagation();
       wrap.classList.remove('open');
       const pageUrl = location.href;
+      const cleanTitle = (document.title || 'video')
+        .replace(/\s*-\s*YouTube$/i, '')
+        .replace(/[<>:"/\\|?*]/g, '_')
+        .trim()
+        .slice(0, 120);
       pillText.textContent = '⏳ Starting...';
       chrome.runtime.sendMessage(
         {
@@ -408,6 +413,7 @@
           payload: {
             url: pageUrl,
             type: 'media',
+            filename: `${cleanTitle}.${q.mergeExt}`,
             format: q.format,
             mergeExt: q.mergeExt,
             audioOnly: q.audioOnly,
