@@ -34,7 +34,16 @@
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Download & Run on Your Platform
+
+### 🪟 Windows (Recommended — 1-Click)
+Download from the **[Releases Page](https://github.com/MAbdullah007/next-idm/releases/latest)**:
+- **`Next-IDM Setup 2.0.0.exe`** — Standard Windows Installer (adds Desktop & Start Menu shortcuts).
+- **`Next-IDM 2.0.0.exe`** — Portable version (no installation needed, just double-click to run).
+- **`next-idm-extension-v2.0.0.zip`** — Browser Extension package (unzip and load via `chrome://extensions`).
+
+### 🍎 macOS & 🐧 Linux (Run from Source)
+Requires [Node.js](https://nodejs.org/) (plus `yt-dlp` and `ffmpeg` for video/audio downloads):
 
 ```bash
 git clone https://github.com/MAbdullah007/next-idm.git
@@ -46,9 +55,6 @@ npm run desktop
 
 # Or run as Server + PWA (http://127.0.0.1:45678):
 npm start
-
-# Build Windows .exe Installer & Portable:
-npm run build:win
 ```
 
 ---
