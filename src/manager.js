@@ -169,6 +169,27 @@ class DownloadManager {
       }
     }
 
+    if (resolvedType === 'media' && resolvedFilename) {
+      const ext = path.extname(resolvedFilename) || `.${mergeExt || (audioOnly ? 'mp3' : 'mp4')}`;
+      const base = resolvedFilename.slice(0, resolvedFilename.length - ext.length);
+      const heightMatch = /height<=(\d+)/i.exec(format || '');
+      let tag = '';
+      if (audioOnly) {
+        tag = ext.replace('.', '').toUpperCase();
+      } else if (heightMatch) {
+        const h = parseInt(heightMatch[1], 10);
+        tag = h >= 2160 ? '4K' : h === 1440 ? '2K' : `${h}p`;
+        if (videoOnly) tag += ' Mute';
+      } else if (videoOnly) {
+        tag = 'Mute';
+      } else {
+        tag = 'Best';
+      }
+      if (tag && !base.includes(`[${tag}]`)) {
+        resolvedFilename = `${base} [${tag}]${ext}`;
+      }
+    }
+
     const category =
       customCategory ||
       (resolvedType === 'torrent'
