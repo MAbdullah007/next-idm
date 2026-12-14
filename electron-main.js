@@ -1,5 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
+
+process.env.NEXTIDM_DATA_DIR = path.join(app.getPath('userData'), 'data');
 const { startServer } = require('./src/server');
 
 let mainWindow = null;

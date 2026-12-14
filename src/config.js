@@ -3,7 +3,9 @@ const path = require('path');
 const os = require('os');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+const DATA_DIR =
+  process.env.NEXTIDM_DATA_DIR ||
+  (ROOT_DIR.includes('.asar') ? path.join(os.homedir(), '.next-idm') : path.join(ROOT_DIR, 'data'));
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const DOWNLOADS_FILE = path.join(DATA_DIR, 'downloads.json');
 
