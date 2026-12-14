@@ -86,7 +86,7 @@ function buildPresets(sortedHeights) {
     }
   ];
 
-  for (const h of [2160, 1440, 1080, 720, 480]) {
+  for (const h of [2160, 1440, 1080, 720, 480, 360]) {
     if (sortedHeights.length === 0 || sortedHeights.some((sh) => sh >= h)) {
       presets.push({
         id: `${h}p_mp4`,
@@ -308,9 +308,8 @@ class MediaDownload {
       if (this.embedSubtitles) {
         args.push(
           '--write-subs',
-          '--write-auto-subs',
           '--sub-langs',
-          'en.*,ur.*',
+          'en',
           '--embed-subs',
           '--embed-metadata'
         );

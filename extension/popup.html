@@ -5,7 +5,7 @@
   <title>Next-IDM Connector</title>
   <style>
     body {
-      width: 340px;
+      width: 350px;
       margin: 0;
       padding: 14px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -18,84 +18,90 @@
       justify-content: space-between;
       margin-bottom: 12px;
     }
-    .title {
-      font-weight: 700;
-      font-size: 15px;
-    }
+    .title { font-weight: 700; font-size: 15px; }
     .status {
-      font-size: 12px;
-      padding: 3px 8px;
+      font-size: 11.5px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.15);
       color: #10b981;
-    }
-    .status.offline {
-      background: rgba(239, 68, 68, 0.15);
-      color: #ef4444;
-    }
-    .btn {
-      width: 100%;
-      padding: 10px 12px;
-      border: none;
-      border-radius: 9px;
       font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      margin-bottom: 8px;
     }
-    .btn-primary {
-      background: linear-gradient(135deg, #6366f1, #4f46e5);
-      color: #fff;
-    }
-    .btn-ghost {
-      background: #1a2234;
-      color: #f1f5f9;
+    .status.offline { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .card {
+      background: #121826;
       border: 1px solid #243047;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
     }
+    .page-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #e2e8f0;
+    }
+    .quality-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .q-btn {
+      background: #1a2234;
+      border: 1px solid #2c3a57;
+      color: #f1f5f9;
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+    .q-btn:hover { background: #4f46e5; border-color: #6366f1; }
+    .q-btn.full { grid-column: 1 / -1; background: linear-gradient(135deg, #6366f1, #4f46e5); border: none; text-align: center; }
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 12.5px;
-      padding: 8px 10px;
+      padding: 7px 10px;
       background: #121826;
       border: 1px solid #243047;
       border-radius: 9px;
-      margin-bottom: 12px;
-    }
-    .section-title {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #94a3b8;
       margin-bottom: 6px;
     }
+    .btn-ghost {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      background: #1a2234;
+      color: #f1f5f9;
+      border: 1px solid #243047;
+      margin-top: 6px;
+    }
     .stream-list {
-      max-height: 180px;
+      max-height: 120px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      margin-bottom: 10px;
+      gap: 5px;
+      margin-top: 8px;
     }
     .stream-item {
-      background: #121826;
+      background: #0b0f19;
       border: 1px solid #243047;
-      border-radius: 8px;
-      padding: 8px;
+      border-radius: 7px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
-    .stream-info {
-      min-width: 0;
-      flex: 1;
-    }
-    .stream-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: #06b6d4;
     }
     .stream-url {
       font-size: 11px;
@@ -103,30 +109,26 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      flex: 1;
     }
     .mini-btn {
       background: #6366f1;
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 5px 9px;
+      padding: 4px 8px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-    }
-    .empty {
-      font-size: 12px;
-      color: #64748b;
-      text-align: center;
-      padding: 12px;
     }
     .msg {
       font-size: 12px;
       color: #10b981;
       text-align: center;
-      margin-top: 4px;
+      margin-top: 6px;
       min-height: 16px;
     }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
@@ -135,19 +137,26 @@
     <div class="status" id="status-badge">Checking...</div>
   </div>
 
+  <div class="card">
+    <div class="page-title" id="page-title">Current Tab Media</div>
+    <div class="quality-grid" id="quality-grid"></div>
+  </div>
+
+  <div class="toggle-row">
+    <span>Floating download button on videos</span>
+    <input type="checkbox" id="toggle-floating" checked />
+  </div>
   <div class="toggle-row">
     <span>Auto-intercept browser downloads</span>
     <input type="checkbox" id="toggle-intercept" checked />
   </div>
 
-  <button class="btn btn-primary" id="btn-dl-page">Download Video / Page</button>
-
-  <div class="section-title">Detected Media Streams</div>
-  <div class="stream-list" id="stream-list">
-    <div class="empty">No streams sniffed on this tab yet.</div>
+  <div class="card hidden" id="streams-card">
+    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;">Sniffed Streams</div>
+    <div class="stream-list" id="stream-list"></div>
   </div>
 
-  <button class="btn btn-ghost" id="btn-open-app">Open Next-IDM Dashboard</button>
+  <button class="btn-ghost" id="btn-open-app">Open Next-IDM Dashboard</button>
   <div class="msg" id="msg"></div>
 
   <script src="popup.js"></script>

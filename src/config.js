@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS = {
   minInterceptMB: 2,
   ignoredDomains: [],
   autoUnzip: false,
-  embedSubtitles: true,
+  embedSubtitles: false,
   autoRetry: true,
   maxRetries: 3,
   clipboardMonitor: false,

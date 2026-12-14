@@ -258,7 +258,7 @@ class DownloadManager {
 
     const commonCallbacks = {
       speedLimitKBps: this.settings.speedLimitKBps || 0,
-      embedSubtitles: this.settings.embedSubtitles !== false,
+      embedSubtitles: Boolean(this.settings.embedSubtitles),
       onProgress: (prog) => {
         if (task.status !== 'downloading') return;
         task.downloaded = prog.downloaded ?? task.downloaded;

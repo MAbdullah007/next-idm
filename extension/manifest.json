@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Next-IDM Connector",
-  "version": "1.0.0",
-  "description": "Intercept downloads and sniff video/audio streams for Next-IDM",
+  "version": "2.1.0",
+  "description": "Floating video download bar with 1080p/720p/360p/Mute/MP3 picker and download accelerator for Next-IDM",
   "permissions": [
     "downloads",
     "contextMenus",
@@ -16,6 +16,13 @@
   "background": {
     "service_worker": "background.js"
   },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Next-IDM Connector"
