@@ -1,0 +1,55 @@
+{
+  "name": "next-idm",
+  "version": "2.0.0",
+  "description": "Next-IDM: Modern, ultra-fast multi-connection & universal media download manager (Desktop + PWA + Browser Extension)",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "desktop": "electron .",
+    "dev": "node --watch src/server.js",
+    "test": "node test/verify.js",
+    "build:win": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.nextidm.app",
+    "productName": "Next-IDM",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron-main.js",
+      "src/**/*",
+      "public/**/*",
+      "extension/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "keywords": [
+    "download-manager",
+    "idm",
+    "yt-dlp",
+    "ffmpeg",
+    "pwa",
+    "electron"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.8.1"
+  }
+}

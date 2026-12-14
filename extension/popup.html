@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Next-IDM Connector</title>
+  <style>
+    body {
+      width: 340px;
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b0f19;
+      color: #f1f5f9;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .status {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+    }
+    .status.offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+    .btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff;
+    }
+    .btn-ghost {
+      background: #1a2234;
+      color: #f1f5f9;
+      border: 1px solid #243047;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 8px 10px;
+      background: #121826;
+      border: 1px solid #243047;
+      border-radius: 9px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .stream-list {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .stream-item {
+      background: #121826;
+      border: 1px solid #243047;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stream-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .stream-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #06b6d4;
+    }
+    .stream-url {
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mini-btn {
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .empty {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      padding: 12px;
+    }
+    .msg {
+      font-size: 12px;
+      color: #10b981;
+      text-align: center;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">⚡ Next-IDM</div>
+    <div class="status" id="status-badge">Checking...</div>
+  </div>
+
+  <div class="toggle-row">
+    <span>Auto-intercept browser downloads</span>
+    <input type="checkbox" id="toggle-intercept" checked />
+  </div>
+
+  <button class="btn btn-primary" id="btn-dl-page">Download Video / Page</button>
+
+  <div class="section-title">Detected Media Streams</div>
+  <div class="stream-list" id="stream-list">
+    <div class="empty">No streams sniffed on this tab yet.</div>
+  </div>
+
+  <button class="btn btn-ghost" id="btn-open-app">Open Next-IDM Dashboard</button>
+  <div class="msg" id="msg"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

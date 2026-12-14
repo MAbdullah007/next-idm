@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Next-IDM — Universal Download Manager</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#6366f1" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="/icon.svg" alt="Next-IDM" class="brand-logo" />
+        <div>
+          <div class="brand-name">Next-IDM</div>
+          <div class="brand-sub" data-i18n="tagline">Ultra-Fast Engine</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="category-nav">
+        <button class="nav-item active" data-filter="all">
+          <span data-i18n="all">All Downloads</span>
+          <span class="badge" id="count-all">0</span>
+        </button>
+        <button class="nav-item" data-filter="active">
+          <span data-i18n="active">Active</span>
+          <span class="badge" id="count-active">0</span>
+        </button>
+        <button class="nav-item" data-filter="completed">
+          <span data-i18n="completed">Completed</span>
+          <span class="badge" id="count-completed">0</span>
+        </button>
+
+        <div class="nav-divider" data-i18n="categories">Categories</div>
+
+        <button class="nav-item" data-filter="Video"><span>Video</span><span class="badge" id="count-Video">0</span></button>
+        <button class="nav-item" data-filter="Audio"><span>Audio</span><span class="badge" id="count-Audio">0</span></button>
+        <button class="nav-item" data-filter="Programs"><span>Programs</span><span class="badge" id="count-Programs">0</span></button>
+        <button class="nav-item" data-filter="Documents"><span>Documents</span><span class="badge" id="count-Documents">0</span></button>
+        <button class="nav-item" data-filter="Compressed"><span>Compressed</span><span class="badge" id="count-Compressed">0</span></button>
+        <button class="nav-item" data-filter="Torrents"><span>Torrents</span><span class="badge" id="count-Torrents">0</span></button>
+        <button class="nav-item" data-filter="Other"><span>Other</span><span class="badge" id="count-Other">0</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="ws-status">
+          <span class="dot"></span>
+          <span class="ws-text">Connected</span>
+        </div>
+        <div class="footer-actions">
+          <button class="icon-btn" id="btn-open-folder" title="Open Downloads Folder">📁</button>
+          <button class="icon-btn" id="btn-theme" title="Toggle Dark/Light Theme">🌓</button>
+          <button class="icon-btn" id="btn-settings" title="Settings">⚙️</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main">
+      <header class="topbar">
+        <div class="url-bar-wrap">
+          <input
+            type="text"
+            id="url-input"
+            class="url-input"
+            data-i18n-placeholder="pastePlaceholder"
+            placeholder="Paste any link (File, YouTube, Playlist, TikTok, Magnet, .m3u8)..."
+            autocomplete="off"
+          />
+          <button class="btn btn-primary" id="btn-inspect">
+            <span id="inspect-spinner" class="spinner hidden"></span>
+            <span data-i18n="downloadBtn">Download</span>
+          </button>
+          <button class="btn btn-ghost" id="btn-grab-open" title="Scan webpage for links">🔍 Grab</button>
+          <button class="btn btn-ghost" id="btn-batch-open" title="Add multiple URLs at once">+ Batch</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="search-input" class="search-input" placeholder="Search downloads..." />
+          <div class="toolbar-right">
+            <div class="speed-stat" id="global-speed">0 B/s</div>
+            <button class="btn btn-sm btn-ghost" id="btn-pause-all">Pause All</button>
+            <button class="btn btn-sm btn-ghost" id="btn-resume-all">Resume All</button>
+            <button class="btn btn-sm btn-ghost" id="btn-clear-completed">Clear Done</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="download-list" id="download-list">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">⚡</div>
+          <h2 data-i18n="emptyTitle">Ready to Download at Full Speed</h2>
+          <p data-i18n="emptyDesc">Paste any file link, video, playlist, or magnet URL above, drag & drop a link here, or use the browser extension.</p>
+          <div class="empty-chips">
+            <span>16-32x Multi-Part</span>
+            <span>4K / Mute Video / MP3</span>
+            <span>Playlists & Torrents</span>
+            <span>Auto-Unzip & Checksum</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Inspect / Add Download Modal -->
+  <div class="modal-backdrop hidden" id="inspect-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Download Options</h3>
+        <button class="close-btn" id="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-start">Start Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch URLs Modal -->
+  <div class="modal-backdrop hidden" id="batch-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Batch Download (Multiple URLs)</h3>
+        <button class="close-btn" id="batch-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Paste one URL per line. Next-IDM will queue and download them automatically.</p>
+        <textarea id="batch-textarea" class="textarea" rows="7" placeholder="https://example.com/file1.zip&#10;https://youtube.com/watch?v=..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="batch-cancel">Cancel</button>
+        <button class="btn btn-primary" id="batch-start">Queue All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page Link Grabber Modal -->
+  <div class="modal-backdrop hidden" id="grab-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Page Link Grabber</h3>
+        <button class="close-btn" id="grab-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="url-bar-wrap" style="margin-bottom:12px;">
+          <input type="text" id="grab-url" class="url-input" placeholder="https://example.com/downloads-page" />
+          <button class="btn btn-primary btn-sm" id="grab-scan">Scan</button>
+        </div>
+        <div id="grab-results" class="grab-results">
+          <p class="muted">Enter any webpage URL to find all downloadable videos, PDFs, ZIPs, and images.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="grab-cancel">Cancel</button>
+        <button class="btn btn-primary" id="grab-queue">Queue Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Settings & Automation</h3>
+        <button class="close-btn" id="settings-close">&times;</button>
+      </div>
+      <div class="modal-body form-grid">
+        <div class="field-row">
+          <label class="field">
+            <span>Language</span>
+            <select id="set-lang" class="input">
+              <option value="en">English</option>
+              <option value="roman">Roman Urdu</option>
+              <option value="ur">اردو (Urdu)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Download Folder</span>
+            <input type="text" id="set-dir" class="input" />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Connections (1–32)</span>
+            <input type="number" id="set-conn" class="input" min="1" max="32" />
+          </label>
+          <label class="field">
+            <span>Max Simultaneous</span>
+            <input type="number" id="set-conc" class="input" min="1" max="10" />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Global Speed Limit (KB/s, 0 = Max)</span>
+            <input type="number" id="set-speed" class="input" min="0" step="100" />
+          </label>
+          <label class="field">
+            <span>Extension Min Size (MB)</span>
+            <input type="number" id="set-min-mb" class="input" min="0" step="1" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Ignored Domains (comma-separated)</span>
+          <input type="text" id="set-ignored" class="input" placeholder="ads.example.com, tracker.net" />
+        </label>
+
+        <div class="field-row">
+          <label class="checkbox-field"><input type="checkbox" id="set-cat" /><span>Auto-sort folders</span></label>
+          <label class="checkbox-field"><input type="checkbox" id="set-unzip" /><span>Auto-unzip .zip</span></label>
+        </div>
+        <div class="field-row">
+          <label class="checkbox-field"><input type="checkbox" id="set-subs" /><span>Embed Subtitles</span></label>
+          <label class="checkbox-field"><input type="checkbox" id="set-retry" /><span>Auto-Retry errors</span></label>
+        </div>
+        <div class="field-row">
+          <label class="checkbox-field"><input type="checkbox" id="set-clip" /><span>Clipboard Monitor</span></label>
+          <label class="checkbox-field"><input type="checkbox" id="set-shutdown" /><span>Auto-Shutdown when done</span></label>
+        </div>
+
+        <div class="field-row" style="align-items:center;">
+          <label class="checkbox-field"><input type="checkbox" id="set-sched" /><span>Schedule Start at:</span></label>
+          <input type="time" id="set-sched-time" class="input" />
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-update-engine">🔄 Update Media Engine (yt-dlp)</button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="settings-cancel">Cancel</button>
+        <button class="btn btn-primary" id="settings-save">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

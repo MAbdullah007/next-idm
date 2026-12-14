@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Next-IDM Connector",
+  "version": "1.0.0",
+  "description": "Intercept downloads and sniff video/audio streams for Next-IDM",
+  "permissions": [
+    "downloads",
+    "contextMenus",
+    "activeTab",
+    "storage",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Next-IDM Connector"
+  }
+}
