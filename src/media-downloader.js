@@ -281,6 +281,10 @@ class MediaDownload {
       '16K'
     ];
 
+    if (/youtube\.com|youtu\.be/i.test(this.task.url)) {
+      args.push('--extractor-args', 'youtube:player_client=android_vr,web');
+    }
+
     const effectiveSpeed = this.task.speedLimitKBps || this.speedLimitKBps;
     if (effectiveSpeed > 0) {
       args.push('--limit-rate', `${effectiveSpeed}K`);

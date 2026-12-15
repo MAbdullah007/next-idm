@@ -107,6 +107,13 @@ async function init() {
   }
 
   if (tab?.id) {
+    $('btn-clear-streams')?.addEventListener('click', () => {
+      chrome.runtime.sendMessage({ type: 'CLEAR_SNIFFED', tabId: tab.id }, () => {
+        $('stream-list').innerHTML = '';
+        $('streams-card').classList.add('hidden');
+      });
+    });
+
     chrome.runtime.sendMessage({ type: 'GET_SNIFFED', tabId: tab.id }, (res) => {
       const items = res?.items || [];
       if (!items.length) return;
@@ -117,13 +124,28 @@ async function init() {
         const row = document.createElement('div');
         row.className = 'stream-item';
         row.innerHTML = `
-          <div class="stream-url" title="${item.url}">${item.label} — ${item.url}</div>
-          <button class="mini-btn">Get</button>
+          <div class="stream-url" title="${item.url}">${item.label}</div>
+          <button class="mini-btn" data-act="get">Get</button>
+          <button class="mini-btn" data-act="rm" style="background:#1e293b;color:#94a3b8;" title="Remove">×</button>
         `;
-        row.querySelector('.mini-btn').addEventListener('click', () => {
+        row.querySelector('[data-act="get"]').addEventListener('click', () => {
+          const payload = item.isDirect
+            ? { url: item.url, type: 'direct', headers: { Referer: tab.url } }
+            : { url: item.url, headers: { Referer: tab.url } };
+          chrome.runtime.sendMessage({ type: 'SEND_URL', payload }, (r) => {
+            if (r?.ok && r.res?.task && tab?.id) {
+              chrome.tabs.sendMessage(tab.id, { type: 'SHOW_PROGRESS', task: r.res.task }).catch(() => {});
+            }
+            showMsg(r?.ok ? '✅ Download started!' : '⚠️ Open Next-IDM app first');
+          });
+        });
+        row.querySelector('[data-act="rm"]').addEventListener('click', () => {
           chrome.runtime.sendMessage(
-            { type: 'SEND_URL', payload: { url: item.url } },
-            (r) => showMsg(r?.ok ? '✅ Stream queued!' : '⚠️ Open Next-IDM app first')
+            { type: 'REMOVE_SNIFFED', tabId: tab.id, key: item.key || item.url },
+            () => {
+              row.remove();
+              if (!list.children.length) $('streams-card').classList.add('hidden');
+            }
           );
         });
         list.appendChild(row);

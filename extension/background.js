@@ -105,8 +105,15 @@ chrome.webRequest.onHeadersReceived.addListener(
     const ctHeader = details.responseHeaders?.find(
       (h) => h.name.toLowerCase() === 'content-type'
     );
+    const lenHeader = details.responseHeaders?.find(
+      (h) => h.name.toLowerCase() === 'content-length'
+    );
     const ct = (ctHeader?.value || '').toLowerCase();
+    const contentLen = parseInt(lenHeader?.value || '0', 10) || 0;
     const lowerUrl = url.toLowerCase();
+
+    // Ignore tiny < 150KB ad/preview segments
+    if (contentLen > 0 && contentLen < 150 * 1024) return;
 
     const isStream =
       lowerUrl.includes('.m3u8') ||
@@ -122,18 +129,24 @@ chrome.webRequest.onHeadersReceived.addListener(
       detectedByTab.set(details.tabId, new Map());
     }
     const map = detectedByTab.get(details.tabId);
-    if (map.size > 25) {
+    // Deduplicate by URL without volatile query params if already captured
+    const cleanKey = url.split('?')[0];
+    if (map.has(cleanKey)) return;
+
+    if (map.size >= 20) {
       const firstKey = map.keys().next().value;
       map.delete(firstKey);
     }
 
+    const isDirectFile = ct.startsWith('video/') || ct.startsWith('audio/');
+    const sizeLabel = contentLen > 0 ? ` (${(contentLen / (1024 * 1024)).toFixed(1)} MB)` : '';
     const label = lowerUrl.includes('.m3u8')
       ? 'HLS Stream (.m3u8)'
       : lowerUrl.includes('.mpd')
       ? 'DASH Stream (.mpd)'
-      : ct.split(';')[0] || 'Media Stream';
+      : `${ct.split(';')[0] || 'Media'}${sizeLabel}`;
 
-    map.set(url, { url, label, time: Date.now() });
+    map.set(cleanKey, { url, key: cleanKey, label, isDirect: isDirectFile, time: Date.now() });
     chrome.action.setBadgeText({ tabId: details.tabId, text: String(map.size) });
     chrome.action.setBadgeBackgroundColor({ tabId: details.tabId, color: '#6366f1' });
   },
@@ -149,6 +162,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'GET_SNIFFED') {
     const map = detectedByTab.get(msg.tabId);
     sendResponse({ items: map ? Array.from(map.values()).reverse() : [] });
+  } else if (msg.type === 'REMOVE_SNIFFED') {
+    const map = detectedByTab.get(msg.tabId);
+    if (map && msg.key) {
+      map.delete(msg.key);
+      chrome.action.setBadgeText({ tabId: msg.tabId, text: map.size ? String(map.size) : '' });
+    }
+    sendResponse({ ok: true });
+  } else if (msg.type === 'CLEAR_SNIFFED') {
+    detectedByTab.delete(msg.tabId);
+    chrome.action.setBadgeText({ tabId: msg.tabId, text: '' });
+    sendResponse({ ok: true });
   } else if (msg.type === 'SEND_URL') {
     sendToNextIdm(msg.payload)
       .then((res) => sendResponse({ ok: true, res }))
