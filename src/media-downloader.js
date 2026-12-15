@@ -273,17 +273,9 @@ class MediaDownload {
       '--no-warnings',
       '--no-playlist',
       '--continue',
-      '--http-chunk-size',
-      '10M',
       '--concurrent-fragments',
-      '16',
-      '--buffer-size',
-      '16K'
+      '8'
     ];
-
-    if (/youtube\.com|youtu\.be/i.test(this.task.url)) {
-      args.push('--extractor-args', 'youtube:player_client=android_vr,web');
-    }
 
     const effectiveSpeed = this.task.speedLimitKBps || this.speedLimitKBps;
     if (effectiveSpeed > 0) {
